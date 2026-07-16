@@ -5,10 +5,7 @@ import type {
     ReviewedAiResult,
     UsageCostDisplay,
 } from '@senior-challenge/shared-types';
-
-const DEFAULT_OFFICIAL_USAGE_COST_CENTS = 10000;
-const DEFAULT_PAYABLE_PREPAID_DEBIT_CENTS = 4000;
-const DEFAULT_PREPAID_MULTIPLIER = 0.4;
+import { hasBillingSnapshot } from '@senior-challenge/shared-types';
 
 export function toConsoleAnalysisJob(job: AnalysisJob): AnalysisJobApiResponse {
     return {
@@ -47,16 +44,40 @@ function toConsoleStatus(status: AnalysisJob['status']): ConsoleAnalysisStatus {
 }
 
 function toUsageCostDisplay(job: AnalysisJob): UsageCostDisplay {
-    return {
-        officialUsageCostCents: job.officialUsageCostCents ?? DEFAULT_OFFICIAL_USAGE_COST_CENTS,
+    const labels = {
         officialUsageCostLabel: 'Official usage cost',
-        payablePrepaidDebitCents: job.payablePrepaidDebitCents ?? DEFAULT_PAYABLE_PREPAID_DEBIT_CENTS,
         payablePrepaidDebitLabel: 'Payable prepaid debit',
-        prepaidMultiplier: job.prepaidMultiplier ?? DEFAULT_PREPAID_MULTIPLIER,
+    };
+
+    // 未持久化计费快照时不展示金额，避免 queued 任务被默认值误导成已扣费
+    if (!hasBillingSnapshot(job)) {
+        return {
+            snapshotAvailable: false,
+            officialUsageCostCents: 0,
+            payablePrepaidDebitCents: 0,
+            prepaidMultiplier: 0,
+            ...labels,
+        };
+    }
+
+    return {
+        snapshotAvailable: true,
+        officialUsageCostCents: job.officialUsageCostCents!,
+        payablePrepaidDebitCents: job.payablePrepaidDebitCents!,
+        prepaidMultiplier: job.prepaidMultiplier!,
+        ...labels,
     };
 }
 
 function toReviewedResult(job: AnalysisJob): ReviewedAiResult {
+    // 仅 COMPLETED 任务可对客户展示 reviewed 结果，避免 create 路径的 preliminary demographics 被当成官方洞察
+    if (job.status !== 'COMPLETED') {
+        return {
+            summary: 'No reviewed AI result is available yet.',
+            confidence: 0,
+        };
+    }
+
     const demographics = job.demographics;
     if (!demographics) {
         return {

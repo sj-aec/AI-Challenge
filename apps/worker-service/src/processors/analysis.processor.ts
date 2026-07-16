@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import type { AnalysisRequestedEvent, AnalysisJob, Demographics, ThirdPartyApiResponse } from '@senior-challenge/shared-types';
+import { createTeamBillingSnapshot } from '@senior-challenge/shared-types';
 import type { MessageProcessor } from './processor.interface';
 
 const MONGODB_URI = process.env.MONGODB_URI ?? 'mongodb://localhost:27017/analysis_db';
@@ -146,12 +147,16 @@ export class AnalysisProcessor implements MessageProcessor {
         const collection = this.connection?.collection('analysis_jobs');
         if (!collection) return;
 
+        // worker 完成时写入计费快照，消除 contract 层默认值掩盖缺失的问题
+        const billing = createTeamBillingSnapshot();
+
         await collection.updateOne(
             { jobId },
             {
                 $set: {
                     status: 'COMPLETED',
                     demographics,
+                    ...billing,
                     updatedAt: new Date().toISOString(),
                     completedAt: new Date().toISOString(),
                 },

@@ -7,7 +7,7 @@
         "start:dev": "nest start --watch",
         "start:prod": "node dist/main",
         "lint": "eslint \"{src,apps,libs,test}/**/*.ts\"",
-        "test": "jest"
+        "test": "tsx test/analysis-contract.characterization.ts"
     },
     "dependencies": {
         "@senior-challenge/shared-types": "workspace:*",

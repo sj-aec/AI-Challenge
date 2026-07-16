@@ -49,6 +49,8 @@ export interface AnalysisJob {
  * Official usage reporting and payable prepaid debit are intentionally separate.
  */
 export interface UsageCostDisplay {
+    /** 是否已有 worker 持久化的计费快照；false 时 UI 不得展示金额 */
+    snapshotAvailable: boolean;
     officialUsageCostCents: number;
     officialUsageCostLabel: string;
     payablePrepaidDebitCents: number;

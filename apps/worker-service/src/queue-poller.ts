@@ -3,7 +3,9 @@ import * as path from 'path';
 import type { AnalysisRequestedEvent } from '@senior-challenge/shared-types';
 import type { MessageProcessor } from './processors/processor.interface';
 
-const QUEUE_DIR = path.join(process.cwd(), 'local-queue');
+// 与 legacy-app 共用仓库根目录 local-queue（pnpm filter 时各自 cwd 不同）
+const QUEUE_DIR =
+    process.env.LOCAL_QUEUE_DIR ?? path.resolve(process.cwd(), '../../local-queue');
 const POLL_INTERVAL_MS = 1000;
 
 /**

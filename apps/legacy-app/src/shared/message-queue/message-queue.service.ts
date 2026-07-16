@@ -3,7 +3,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import type { AnalysisRequestedEvent } from '@senior-challenge/shared-types';
 
-const QUEUE_DIR = path.join(process.cwd(), 'local-queue');
+// 与 worker 共用仓库根目录 local-queue，避免 pnpm filter 下 cwd 不同导致事件写丢
+const QUEUE_DIR =
+    process.env.LOCAL_QUEUE_DIR ?? path.resolve(process.cwd(), '../../local-queue');
 
 /**
  * Message Queue service - simulates SQS for local development.
@@ -18,6 +20,7 @@ export class MessageQueueService {
         if (!fs.existsSync(QUEUE_DIR)) {
             fs.mkdirSync(QUEUE_DIR, { recursive: true });
         }
+        this.logger.log(`Local queue directory: ${QUEUE_DIR}`);
     }
 
     /**
